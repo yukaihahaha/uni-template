@@ -2,7 +2,6 @@ import { presetUni } from "@uni-helper/unocss-preset-uni";
 import {
   defineConfig,
   presetIcons, // 图标预设
-  presetAttributify, // 属性模式预设
   transformerDirectives, // 指令转换器
   transformerVariantGroup, // 群组转换器
 } from "unocss";
@@ -10,8 +9,9 @@ import {
 export default defineConfig({
   // 第一部分：预设配置 (presets)
   presets: [
-    // uni-app 预设，提供 rpx 单位支持和 uni-app 特定样式
-    presetUni(),
+    // uni-app 预设：内置 wind3、rpx 换算与平台变体
+    // 不启用 attributify，避免与 Wot UI 组件同名属性冲突
+    presetUni({ attributify: false }),
 
     // 图标预设配置
     presetIcons({
@@ -22,10 +22,6 @@ export default defineConfig({
         "vertical-align": "middle", // 垂直对齐方式
       },
     }),
-
-    // 启用属性化模式，可以把类名转换为属性
-    // 例如：class="flex" 可以写成 flex
-    presetAttributify(),
   ],
 
   // 第二部分：转换器配置 (transformers)
@@ -98,8 +94,8 @@ export default defineConfig({
   // 第五部分：主题配置 (theme)
   theme: {
     colors: {
-      /** 主题色  用法如: text-primary */
-      primary: "var(--wot-color-theme, #0957DE)", // 主要颜色
+      /** 主题色  用法如: text-primary（由 src/style/index.scss 统一控制） */
+      primary: "var(--wot-primary-6)", // 主要颜色（Wot UI v2 Design Token）
       // secondary: "var(--wot-color-secondary, #666)", // 次要颜色
       // success: "var(--wot-color-success, #07c160)", // 成功颜色
       // warning: "var(--wot-color-warning, #ff976a)", // 警告颜色

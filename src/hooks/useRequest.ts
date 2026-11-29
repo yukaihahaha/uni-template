@@ -26,14 +26,17 @@ export default function useRequest<T>(
         throw new Error(res.message || '请求失败');
       }
     } catch (err: any) {
-      error.value = err;
-      throw err;
+      error.value = err instanceof Error ? err : new Error(String(err));
+      throw error.value;
     } finally {
       loading.value = false;
     }
   };
 
-  if (options.immediate) run();
+  if (options.immediate) {
+    // 立即执行时吞掉异常，避免未处理的 Promise rejection；错误仍可通过 error 拿到
+    void run().catch(() => {});
+  }
 
   return { loading, error, data, run };
 }

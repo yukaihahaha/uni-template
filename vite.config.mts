@@ -1,9 +1,10 @@
-import { defineConfig, loadEnv } from "vite";
-import Uni from "@dcloudio/vite-plugin-uni";
+import { defineConfig, loadEnv, type ConfigEnv } from "vite";
+import UniModule from "@dcloudio/vite-plugin-uni";
 import * as path from "node:path";
+import UnoCSS from "unocss/vite";
 import AutoImport from "unplugin-auto-import/vite"; // 自动导入Vue、uni-app相关API插件。
 import Components from "@uni-helper/vite-plugin-uni-components";
-import { WotResolver } from "@uni-helper/vite-plugin-uni-components/resolvers";// 引入wot-ui 
+import { WotV2Resolver } from "@uni-helper/vite-plugin-uni-components/resolvers"; // Wot UI v2 组件解析器
 
 // @see https://github.com/antfu/vite-plugin-restart?tab=readme-ov-file#readme   监听文件来重启 Vite 服务器
 import ViteRestart from "vite-plugin-restart"; //只在h5生效
@@ -15,10 +16,15 @@ import UniManifest from "@uni-helper/vite-plugin-uni-manifest";
 import UniPlatform from "@uni-helper/vite-plugin-uni-platform";
 // @see https://uni-helper.js.org/vite-plugin-uni-layouts 自动生成页面布局插件，使用layouts文件夹配置。
 import UniLayouts from "@uni-helper/vite-plugin-uni-layouts";
+import Optimization from "@uni-ku/bundle-optimizer";
+import UniKuRoot from "@uni-ku/root";
+
+// CJS/ESM 互操作：兼容不同模块解析方式
+const Uni =
+  (UniModule as unknown as { default?: typeof UniModule }).default || UniModule;
 
 // https://vitejs.dev/config/
-export default async ({ command, mode }) => {
-  const { default: UnoCss } = await import("unocss/vite");
+export default ({ mode }: ConfigEnv) => {
   const env = loadEnv(mode, path.resolve(process.cwd(), "env"));
   const { UNI_PLATFORM } = process.env; // 从环境变量中获取UNI_PLATFORM  得到 mp-weixin, h5, app 等
   const {
@@ -26,10 +32,9 @@ export default async ({ command, mode }) => {
     VITE_SERVER_BASEURL,
     VITE_DELETE_CONSOLE,
     VITE_SHOW_SOURCEMAP,
-    VITE_APP_PROXY,
     VITE_APP_PROXY_PREFIX,
   } = env;
-  console.log("环境变量 env -> ", env);
+  console.log(`[env] mode=${mode}, platform=${UNI_PLATFORM}`);
   return defineConfig({
     envDir: "./env", // 自定义env目录
     resolve: {
@@ -40,23 +45,32 @@ export default async ({ command, mode }) => {
     },
     define: {
       __UNI_PLATFORM__: JSON.stringify(UNI_PLATFORM),
-      __VITE_APP_PROXY__: JSON.stringify(VITE_APP_PROXY),
+    },
+    // Wot UI 的国际化基于 reactive 共享数据，npm 引入时需要排除预构建，避免 dev 阶段语言包数据不一致
+    optimizeDeps: {
+      exclude: ["@wot-ui/ui"],
+    },
+    css: {
+      preprocessorOptions: {
+        scss: {
+          api: "modern-compiler",
+          silenceDeprecations: ["legacy-js-api"],
+        },
+      },
     },
     server: {
       host: "0.0.0.0",
       hmr: true,
       port: Number.parseInt(VITE_APP_PORT, 10),
       // 仅 H5 端生效，其他端不生效（其他端走build，不走devServer)
-      proxy: JSON.parse(VITE_APP_PROXY)
-        ? {
-            [VITE_APP_PROXY_PREFIX]: {
-              target: VITE_SERVER_BASEURL,
-              changeOrigin: true,
-              rewrite: (path) =>
-                path.replace(new RegExp(`^${VITE_APP_PROXY_PREFIX}`), ""),
-            },
-          }
-        : undefined,
+      proxy: {
+        [VITE_APP_PROXY_PREFIX]: {
+          target: VITE_SERVER_BASEURL,
+          changeOrigin: true,
+          rewrite: (path) =>
+            path.replace(new RegExp(`^${VITE_APP_PROXY_PREFIX}`), ""),
+        },
+      },
     },
     build: {
       sourcemap: VITE_SHOW_SOURCEMAP === 'true',
@@ -71,21 +85,20 @@ export default async ({ command, mode }) => {
       },
     },
     plugins: [
-      UnoCss(),
+      UnoCSS(),
       UniManifest(),
       UniPlatform(),
       UniLayouts(),
       UniPages({
         dts: "src/types/uni-pages.d.ts",
         exclude: ["**/components/**/**.*"],
-        routeBlockLang: "json5", // 虽然设了默认值，但是vue文件还是要加上 lang="json5", 这样才能很好地格式化
-        // homePage 通过 vue 文件的 route-block 的type="home"来设定
-        // pages 目录为 src/pages，分包目录不能配置在pages目录下  homePage: "pages/index/index",
+        // homePage 通过页面内 definePage({ type: "home" }) 设定
+        // pages 目录为 src/pages，分包目录不能配置在pages目录下
         subPackages: ["src/pages-sub"], // 是个数组，可以配置多个，但是不能为pages里面的目录
       }),
       Components({
         resolvers: [
-          WotResolver(), // wot-ui 组件库的解析器，自动导入组件
+          WotV2Resolver(), // Wot UI v2 组件库的解析器，自动导入组件
         ],
         extensions: ["vue"],
         deep: true, // 是否递归扫描子目录，
@@ -93,7 +106,7 @@ export default async ({ command, mode }) => {
         dts: "src/types/components.d.ts", // 自动生成的组件类型声明文件路径（用于 TypeScript 支持）
       }),
       ViteRestart({
-        restart: ["vite.config.ts"], // 监听vite.config.js文件修改,无需重启
+        restart: ["vite.config.mts"], // 监听vite配置文件修改,无需重启
       }),
       AutoImport({
         imports: ["vue", "uni-app"],
@@ -101,7 +114,12 @@ export default async ({ command, mode }) => {
         dirs: ["src/hooks"], // 自动导入 hooks
         vueTemplate: true, // default false
       }),
+      UniKuRoot(),
       Uni(),
+      Optimization({
+        enable: UNI_PLATFORM === "mp-weixin",
+        logger: false,
+      }),
     ],
   });
 };

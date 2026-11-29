@@ -1,5 +1,12 @@
 import { defineUniPages } from "@uni-helper/vite-plugin-uni-pages";
+import fs from "node:fs";
+import path from "node:path";
 import { name } from "./package.json";
+
+// 原生 tabBar 不支持 CSS 变量，从主题 SCSS 中读取同一个主色，保证只维护一处
+const themeScss = fs.readFileSync(path.resolve(process.cwd(), "src/style/index.scss"), "utf-8");
+const themeColor = themeScss.match(/\$primary-color:\s*(#[0-9a-fA-F]{6})/)?.[1] || "#0957de";
+
 export default defineUniPages({
   globalStyle: {
     navigationStyle: "default",
@@ -20,7 +27,7 @@ export default defineUniPages({
   },
   tabBar: {
     color: "#999999",
-    selectedColor: "#018d71",
+    selectedColor: themeColor,
     backgroundColor: "#F8F8F8",
     borderStyle: "black",
     height: "50px",

@@ -1,6 +1,8 @@
 import qs from 'qs';
 import { useUserStore } from '@/store';
+import { LOGIN_PAGE } from '@/config/auth';
 import { platform } from '@/utils/platform';
+import { isAuthRedirectSkipped } from '@/utils/auth';
 
 // 防止重复的登录重定向
 let isRedirectingToLogin = false;
@@ -14,61 +16,67 @@ const httpInterceptor = {
     // 接口请求支持通过 query 参数配置 queryString
     if (options.query) {
       const queryStr = qs.stringify(options.query);
-      if (options.url.includes('?')) {
-        options.url += `&${queryStr}`;
-      } else {
-        options.url += `?${queryStr}`;
-      }
+      options.url += options.url.includes('?') ? `&${queryStr}` : `?${queryStr}`;
     }
 
     const userStore = useUserStore();
-
-    options.header = {
-      Authorization: userStore.token ? `Bearer ${userStore.token || ''}` : '',
+    const headers: Record<string, string> = {
       platform, // 所在平台信息
-      ...options.header,
+      ...(options.header as Record<string, string> | undefined),
     };
+
+    // 未显式传递 Authorization 时，自动补上 Bearer Token
+    if (userStore.token && !headers.Authorization) {
+      headers.Authorization = `Bearer ${userStore.token}`;
+    }
+
+    options.header = headers;
   },
 
-  success(response: UniApp.RequestSuccessCallbackResult) {},
-
   fail(err: any) {
+    // 网络错误由 request 工具统一提示，这里只记录日志，避免重复 toast
     console.warn('请求被拦截或配置失败:', err);
-    // 这里通常处理网络错误，例如断网、请求超时等
-    uni.showToast({
-      title: '网络错误或请求失败',
-      icon: 'none',
-    });
   },
 
   complete(response: UniApp.RequestSuccessCallbackResult) {
-    // 统一处理 HTTP 状态码
     const { statusCode } = response;
-    // 401: 未授权 (通常是token过期或无效)
-    // 403: 禁止访问 (权限不足)
-    if ((statusCode === 401 || statusCode === 403) && !isRedirectingToLogin) {
-      isRedirectingToLogin = true; // 设置标志，防止重复跳转
+
+    // 401：登录过期，清理状态并跳转登录页；登录请求本身失败时不跳转
+    if (statusCode === 401 && !isRedirectingToLogin && !isAuthRedirectSkipped()) {
+      const currentRoute = getCurrentPages().pop()?.route;
+      // 已经在登录页时不再重复跳转
+      if (currentRoute && `/${currentRoute}` === LOGIN_PAGE) {
+        return;
+      }
+
+      isRedirectingToLogin = true;
 
       uni.showToast({
-        title: '登录已过期或无权限，请重新登录',
+        title: '登录已过期，请重新登录',
+        icon: 'none',
+        duration: 1500,
+      });
+
+      setTimeout(() => {
+        const userStore = useUserStore();
+        userStore.removeUserInfo();
+
+        uni.reLaunch({
+          url: LOGIN_PAGE,
+          complete: () => {
+            isRedirectingToLogin = false;
+          },
+        });
+      }, 1500);
+      return;
+    }
+
+    // 403：仅提示无权限，不跳转登录
+    if (statusCode === 403) {
+      uni.showToast({
+        title: '无权限访问',
         icon: 'none',
         duration: 2000,
-        success: () => {
-          // 清除用户状态
-          const userStore = useUserStore();
-          userStore.removeUserInfo();
-
-          // 重定向到登录页
-          uni.reLaunch({
-            url: '/pages/login/index',
-            success: () => {
-              isRedirectingToLogin = false; // 重置标志
-            },
-            fail: () => {
-              isRedirectingToLogin = false; // 即使失败也要重置
-            },
-          });
-        },
       });
     }
   },

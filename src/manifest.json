@@ -81,6 +81,12 @@
       "ignoreVersion": true
     }
   },
+  "app-harmony": {
+    "distribute": {}
+  },
+  "mp-harmony": {
+    "distribute": {}
+  },
   "quickapp": {},
   "mp-weixin": {
     "appid": "wxb3aa34ff10027235",
@@ -89,7 +95,11 @@
       "es6": true,
       "minified": true
     },
-    "usingComponents": true
+    "usingComponents": true,
+    "optimization": {
+      "subPackages": true
+    },
+    "__usePrivacyCheck__": true
   },
   "mp-alipay": {
     "usingComponents": true,
@@ -105,6 +115,7 @@
     "enable": false
   },
   "vueVersion": "3",
+  "locale": "zh-Hans",
   "h5": {
     "router": {
       "base": "/"

@@ -110,6 +110,9 @@ export default defineManifestConfig({
   /* 小程序特有相关 */
   "mp-weixin": {
     appid: VITE_WX_APPID,
+    optimization: {
+      subPackages: true,
+    },
     setting: {
       urlCheck: false,
       // 是否启用 ES6 转 ES5
@@ -117,7 +120,7 @@ export default defineManifestConfig({
       minified: true,
     },
     usingComponents: true,
-    // __usePrivacyCheck__: true,
+    __usePrivacyCheck__: true,
   },
   "mp-alipay": {
     usingComponents: true,

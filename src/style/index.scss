@@ -1,8 +1,53 @@
-:root,
-page {
-  // 修改按主题色
-  --wot-color-theme: #000;
+@use 'sass:color';
+@use 'sass:math';
+@use '@wot-ui/ui/styles/theme/index.scss' as *;
 
-  // 修改按钮背景色
-  // --wot-button-primary-bg-color: #000;
+// ============================================================
+// 全站主题色：只需要修改下面这一行（请使用 6 位十六进制）
+// 其余色阶、按钮、选中态、链接色都会自动跟随
+// ============================================================
+$primary-color: #0957de;
+
+// 把颜色转换为数字 rgb()，避免小程序端出现百分比 rgb 语法
+@function theme-rgb($color) {
+  $r: math.round(color.channel($color, 'red', $space: rgb));
+  $g: math.round(color.channel($color, 'green', $space: rgb));
+  $b: math.round(color.channel($color, 'blue', $space: rgb));
+  @return rgb($r, $g, $b);
+}
+
+// 由主色自动生成 Wot UI 的 10 级色阶
+// Wot UI 的 --wot-primary-* 默认映射到 --wot-blue-*
+$primary-1: theme-rgb(color.mix(#fff, $primary-color, 92%));
+$primary-2: theme-rgb(color.mix(#fff, $primary-color, 82%));
+$primary-3: theme-rgb(color.mix(#fff, $primary-color, 62%));
+$primary-4: theme-rgb(color.mix(#fff, $primary-color, 42%));
+$primary-5: theme-rgb(color.mix(#fff, $primary-color, 18%));
+$primary-6: $primary-color;
+$primary-7: theme-rgb(color.mix(#000, $primary-color, 16%));
+$primary-8: theme-rgb(color.mix(#000, $primary-color, 30%));
+$primary-9: theme-rgb(color.mix(#000, $primary-color, 45%));
+$primary-10: theme-rgb(color.mix(#000, $primary-color, 60%));
+
+:root,
+page,
+.wd-root-portal {
+  --wot-blue-1: #{$primary-1};
+  --wot-blue-2: #{$primary-2};
+  --wot-blue-3: #{$primary-3};
+  --wot-blue-4: #{$primary-4};
+  --wot-blue-5: #{$primary-5};
+  --wot-blue-6: #{$primary-6};
+  --wot-blue-7: #{$primary-7};
+  --wot-blue-8: #{$primary-8};
+  --wot-blue-9: #{$primary-9};
+  --wot-blue-10: #{$primary-10};
+  --wot-blue-opac: #{color.change($primary-color, $alpha: 0.08)};
+}
+
+// 全局根容器背景，配合 App.ku.vue 使用
+.page-wrapper {
+  box-sizing: border-box;
+  min-height: 100vh;
+  background: var(--wot-filled-bottom, #f8f8f8);
 }

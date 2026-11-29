@@ -1,28 +1,26 @@
 {
   "compilerOptions": {
     "strict": true, // 启用所有严格检查（推荐）
-    "composite": true,
     "skipLibCheck": true,
     "module": "ESNext",
     "target": "ESNext",
-    "moduleResolution": "Node",
+    "moduleResolution": "Bundler",
     "resolveJsonModule": true,
     "noImplicitThis": true,
     "allowSyntheticDefaultImports": true,
     "allowJs": true,
     "sourceMap": true,
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
       "@img/*": ["./src/static/*"]
     },
-    "outDir": "dist",
     "lib": ["esnext", "dom"],
     "types": [
       "@dcloudio/types",
       "@types/wechat-miniprogram",
-      "wot-design-uni/global",
+      "@wot-ui/ui/global",
       "@uni-helper/uni-types",
+      "@uni-helper/vite-plugin-uni-pages/client",
       "z-paging/types",
       "./src/typings.d.ts",
       "./vite-env.d.ts"

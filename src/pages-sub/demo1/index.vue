@@ -1,12 +1,3 @@
-<route lang="json5">
-{
-  layout: 'default',
-  name: 'Demp',
-  style: {
-    navigationBarTitleText: 'Demo1',
-  },
-}
-</route>
 <template>
   <view class="text-center m-4">
     <image class="h-40 w-40" src="@images/niwo.jpg" />
@@ -17,29 +8,47 @@
       {{ countStore.count }}
     </view>
     <view class="flex my-4">
-      <button class="sn-btn-default" @click="handlePlus">
-        <view class="sn-icon-park-outline:plus mr-1"></view>
+      <wd-button
+        custom-class="mr-2"
+        icon="plus"
+        size="small"
+        @click="handlePlus"
+      >
         增加
-      </button>
-      <button class="sn-btn-default" @click="handleReset">
-        <view class="sn-icon-park-outline:plus mr-1"></view>
-        重置2
-      </button>
-      <button class="sn-btn-default" @click="handleMinus">
-        <view class="sn-icon-park-outline:minus mr-1"></view>
+      </wd-button>
+      <wd-button
+        custom-class="mr-2"
+        icon="refresh"
+        size="small"
+        type="info"
+        @click="handleReset"
+      >
+        重置
+      </wd-button>
+      <wd-button icon="minus" size="small" type="warning" @click="handleMinus">
         减少
-      </button>
+      </wd-button>
     </view>
   </view>
 </template>
 
 <script lang="ts" setup>
-import { useCountStore } from '@/store';
-defineOptions({
-  name: 'Demo1',
+import { useCountStore } from "@/store";
+
+definePage({
+  layout: "default",
+  name: "Demo1",
+  style: {
+    navigationBarTitleText: "Demo1",
+  },
 });
+
+defineOptions({
+  name: "Demo1",
+});
+
 const countStore = useCountStore();
-const LYK = ref<string>('LTK');
+const LYK = ref("LTK");
 
 const handlePlus = () => {
   countStore.increment();

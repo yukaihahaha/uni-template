@@ -1,3 +1,5 @@
+import { isH5 } from "@/utils/platform";
+
 interface RequestOptions<T = any> {
   url: string;
   method?: UniApp.RequestOptions["method"];
@@ -6,12 +8,47 @@ interface RequestOptions<T = any> {
   timeout?: number;
   showLoading?: boolean;
   loadingTitle?: string;
+  silent?: boolean; // 是否静默处理错误提示，默认 false
   retryCount?: number; // 重试次数，默认 0 不重试
   retryDelay?: number; // 重试间隔，默认 1000ms
 }
 
-let loadingCount = 0;
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// 开发环境 H5 走 Vite 代理，其它平台/生产环境直连后端地址
+const BASE_URL = (
+  import.meta.env.DEV && isH5
+    ? import.meta.env.VITE_APP_PROXY_PREFIX
+    : import.meta.env.VITE_SERVER_BASEURL
+) || "";
+
+/**
+ * 拼接 URL，兼容绝对地址与 base 末尾斜杠
+ */
+const joinURL = (base: string, path: string) => {
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${base.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+};
+
+let loadingCount = 0;
+
+const openLoading = (title: string) => {
+  if (loadingCount === 0) {
+    uni.showLoading({ title, mask: true });
+  }
+  loadingCount++;
+};
+
+const closeLoading = () => {
+  loadingCount = Math.max(loadingCount - 1, 0);
+  if (loadingCount === 0) {
+    uni.hideLoading();
+  }
+};
+
+function showError(message: string) {
+  uni.showToast({ title: message, icon: "none", duration: 2000 });
+}
 
 const request = <T = any>(options: RequestOptions): Promise<ApiResponse<T>> => {
   const {
@@ -20,74 +57,77 @@ const request = <T = any>(options: RequestOptions): Promise<ApiResponse<T>> => {
     data,
     timeout = 10000,
     header = {},
-    showLoading = true,
+    showLoading: needLoading = true,
     loadingTitle = "加载中...",
+    silent = false,
     retryCount = 0,
     retryDelay = 1000,
   } = options;
 
-  if (showLoading) {
-    if (loadingCount === 0) {
-      uni.showLoading({ "title": loadingTitle, "mask": true });
-    }
-    loadingCount++;
-  }
+  if (needLoading) openLoading(loadingTitle);
+
   const attemptRequest = (retryLeft: number): Promise<ApiResponse<T>> => {
     return new Promise((resolve, reject) => {
       uni.request({
-        "url": import.meta.env.VITE_SERVER_BASEURL + url,
+        url: joinURL(BASE_URL, url),
         method,
         data,
         timeout,
-        "header": {
+        header: {
           "Content-Type": "application/json",
           ...header,
         },
-        "success": (res) => {
-          const { statusCode, "data": rawData } = res;
-          const result = rawData as ApiResponse<T>;
+        success: (res) => {
+          const { statusCode } = res;
+          const result = res.data as ApiResponse<T>;
 
-          if (statusCode === 200) {
-            if (result.code === 0) {
+          if (statusCode >= 200 && statusCode < 300) {
+            if (Number(result?.code) === 200) {
               resolve(result);
             } else {
-              showError(result.message || "业务异常");
-              reject(result);
+              const message = result?.message || "业务异常";
+              if (!silent) showError(message);
+              reject(new Error(message));
             }
-          } else {
-            reject(new Error(`HTTP ${statusCode}`));
+            return;
           }
+
+          // 401/403 由请求拦截器统一处理，避免重复提示
+          if (!silent && statusCode !== 401 && statusCode !== 403) {
+            showError(`请求失败（${statusCode}）`);
+          }
+          reject(new Error(`HTTP ${statusCode}`));
         },
-        "fail": (err) => {
+        fail: (err) => {
           // 网络异常才重试
           if (retryLeft > 0) {
-            delay(retryDelay).then(() => {
-              attemptRequest(retryLeft - 1)
-                .then(resolve)
-                .catch(reject);
-            });
+            delay(retryDelay)
+              .then(() => attemptRequest(retryLeft - 1))
+              .then(resolve)
+              .catch(reject);
           } else {
-            showError("网络异常，请稍后重试");
+            if (!silent) showError("网络异常，请稍后重试");
             reject(err);
-          }
-        },
-        complete() {
-          if (showLoading) {
-            loadingCount = Math.max(loadingCount - 1, 0);
-            if (loadingCount === 0) {
-              uni.hideLoading();
-            }
           }
         },
       });
     });
   };
 
-  return attemptRequest(retryCount);
-};
+  const finish = () => {
+    if (needLoading) closeLoading();
+  };
 
-function showError(msg: string) {
-  uni.showToast({ "title": msg, "icon": "none", "duration": 2000 });
-}
+  return attemptRequest(retryCount).then(
+    (res) => {
+      finish();
+      return res;
+    },
+    (err) => {
+      finish();
+      throw err;
+    },
+  );
+};
 
 export default request;

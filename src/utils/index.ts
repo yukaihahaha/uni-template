@@ -1,11 +1,20 @@
 import pagesConfig from '@/pages.json';
+import { AUTH_MODE, AUTH_WHITELIST } from '@/config/auth';
 
-const { pages, subPackages, tabBar = { list: [] } } = { ...pagesConfig };
+const { pages = [], subPackages = [], tabBar = { list: [] } } = { ...pagesConfig };
 
 // 获取当前路由信息
 export const getLastPage = () => {
   const pages = getCurrentPages();
   return pages[pages.length - 1];
+};
+
+/**
+ * 获取当前页面路径（不带前导斜杠），用于全局弹层判断当前页
+ */
+export const getCurrentPath = () => {
+  const currentPage = getLastPage();
+  return (currentPage as any)?.route || '';
 };
 
 export const tabBarList = tabBar?.list || [];
@@ -34,9 +43,8 @@ export const isTabbar = (path?: string): boolean => {
  */
 export const currRoute = () => {
   const lastPage = getLastPage();
-  const currRoute = (lastPage as any).$page;
-  const { fullPath } = currRoute as { fullPath: string };
-  return getUrlObj(fullPath);
+  const fullPath = (lastPage as any)?.$page?.fullPath as string | undefined;
+  return getUrlObj(fullPath || '');
 };
 
 /**
@@ -84,20 +92,23 @@ export const getUrlObj = (
   if (!url || typeof url !== 'string') {
     return { path: '', query: {} };
   }
-  // 分离路径和查询字符串
-  const [path, queryStr] = url.split('?');
-  // 如果没有查询字符串，直接返回
-  if (!queryStr) {
-    return { path, query: {} };
+
+  // 用 indexOf 拆分，避免 query 值里包含 ? 时被截断
+  const queryIndex = url.indexOf('?');
+  if (queryIndex === -1) {
+    return { path: url, query: {} };
   }
-  // 处理可能的hash值
-  const queryPart = queryStr.split('#')[0];
-  // 解析查询参数
+
+  const path = url.slice(0, queryIndex);
+  // 处理可能的 hash 值
+  const queryPart = url.slice(queryIndex + 1).split('#')[0];
   const query: Record<string, string> = {};
+
   // 空查询字符串处理
   if (!queryPart) {
     return { path, query };
   }
+
   // 处理每个参数
   queryPart.split('&').forEach((param) => {
     // 跳过空参数
@@ -122,19 +133,18 @@ export const getUrlObj = (
 };
 /**
  * 得到所有的需要登录的 pages，包括主包和分包的
- * 这里设计得通用一点，可以传递 key 作为判断依据，默认是 needLogin, 与 route-block 配对使用
+ * 这里设计得通用一点，可以传递 key 作为判断依据，默认是 needLogin，
+ * 与页面内 definePage({ needLogin: true }) 配对使用
  * 如果没有传 key，则表示所有的 pages，如果传递了 key, 则表示通过 key 过滤
  */
 export const getAllPages = (key: string) => {
   // 这里处理主包
-  const mainPages = [
-    ...pages
-      .filter((page) => !key || (page as Record<string, any>)[key])
-      .map((page) => ({
-        ...page,
-        path: `/${page.path}`,
-      })),
-  ];
+  const mainPages = pages
+    .filter((page) => !key || (page as Record<string, any>)[key])
+    .map((page) => ({
+      ...page,
+      path: `/${page.path}`,
+    }));
   // 这里处理分包
   const subPages: any[] = [];
   subPackages.forEach((subPageObj) => {
@@ -155,25 +165,17 @@ export const getAllPages = (key: string) => {
 };
 
 /**
- * 得到所有的需要登录的 pages，包括主包和分包的
- * 只得到 path 数组
+ * 得到所有需要登录的页面路径
+ * - AUTH_MODE = "partial"：只取 definePage({ needLogin: true }) 的页面
+ * - AUTH_MODE = "all"：取全部页面，并排除 AUTH_WHITELIST
  */
-export const getNeedLoginPages = (): string[] =>
-  getAllPages('needLogin').map((page) => page.path);
+export const getNeedLoginPages = (): string[] => {
+  if (AUTH_MODE === 'all') {
+    return getAllPages('')
+      .map((page) => page.path)
+      .filter((path) => !AUTH_WHITELIST.includes(path));
+  }
+  return getAllPages('needLogin').map((page) => page.path);
+};
 
-/**
- * 得到所有的需要登录的 pages，包括主包和分包的
- * 只得到 path 数组
- */
-export const needLoginPages: string[] = getAllPages('needLogin').map(
-  (page) => page.path,
-);
-
-//    此下两个方法是为了做所有页面都登录的情况下替换上方两个
-// export const getNeedLoginPages = (): string[] =>
-//   getAllPages("")
-//     .map((page) => page.path)
-//     .filter((path) => path !== "/pages/login/index"); // 添加 .filter() 排除登录页
-// export const needLoginPages: string[] = getAllPages("")
-//   .map((page) => page.path)
-//   .filter((path) => path !== "/pages/login/index"); // 添加 .filter() 排除登录页
+export const needLoginPages: string[] = getNeedLoginPages();

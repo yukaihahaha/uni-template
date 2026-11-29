@@ -1,5 +1,7 @@
 import { useUserStore } from "@/store";
+import { LOGIN_PAGE } from "@/config/auth";
 import { needLoginPages, getUrlObj } from "@/utils";
+import { buildLoginUrl } from "@/utils/auth";
 
 type NavigateOptions =
   | UniApp.NavigateToOptions
@@ -10,22 +12,27 @@ type NavigateOptions =
 const navigateInterceptor = {
   invoke(options: NavigateOptions) {
     const userStore = useUserStore();
-    const token = userStore.token || "";
-    const url = "url" in options && options.url ? options.url : "";
+    const token = userStore.token;
+    const url = "url" in options && options.url ? String(options.url) : "";
 
     if (!url) return;
 
-    // 获取页面路径，去除查询参数
-    const { "path": targetPath } = getUrlObj(url as string);
+    // 获取页面路径，去除查询参数，并统一成带前导斜杠的形式
+    const { "path": routePath } = getUrlObj(url);
+    const targetPath = routePath.startsWith("/") ? routePath : `/${routePath}`;
 
     // 判断是否是需要登录的页面
-    const isLoginPage = needLoginPages.includes(targetPath);
+    const needAuth = needLoginPages.includes(targetPath);
 
-    if (isLoginPage && !token) {
-      // 如果是需要登录的页面且用户未登录
-      const redirectUrl = encodeURIComponent(url as string); // 编码原路径作为重定向参数
-      const loginPageUrl = `/pages/login/index?redirect=${redirectUrl}`;
-      uni.navigateTo({ "url": loginPageUrl });
+    if (needAuth && !token) {
+      const currentRoute = getCurrentPages().pop()?.route;
+      // 已经在登录页时不再重复打开登录页
+      if (currentRoute && `/${currentRoute}` === LOGIN_PAGE) {
+        return false;
+      }
+
+      // 未登录时跳转登录页，并带上回跳地址
+      uni.navigateTo({ "url": buildLoginUrl(url) });
 
       return false; // 阻止本次跳转
     }

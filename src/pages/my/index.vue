@@ -1,12 +1,3 @@
-<route lang="json5">
-{
-  layout: 'default',
-  name: 'My',
-  style: {
-    navigationBarTitleText: 'My',
-  },
-}
-</route>
 <template>
   <view class="text-center m-4">
     <image class="h-40 w-40" src="@images/niwo.jpg" />
@@ -17,13 +8,22 @@
 </template>
 
 <script lang="ts" setup>
-defineOptions({
-  name: 'My',
+definePage({
+  needLogin: true, // 演示：该页面需要登录（AUTH_MODE = "partial" 时生效）
+  layout: "default",
+  name: "My",
+  style: {
+    navigationBarTitleText: "My",
+  },
 });
-const LYK = ref<string>('LTK');
+
+defineOptions({
+  name: "My",
+});
+
+const LYK = ref("LTK");
 </script>
 
 <style lang="scss" scoped>
 //
 </style>
-
