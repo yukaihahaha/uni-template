@@ -50,6 +50,15 @@ function showError(message: string) {
   uni.showToast({ title: message, icon: "none", duration: 2000 });
 }
 
+// 业务码与 HTTP 状态码统一挂在 error.code 上，便于调用方区分 401 等场景
+type RequestError = Error & { code?: number };
+
+const createError = (message: string, code?: number): RequestError => {
+  const error = new Error(message) as RequestError;
+  error.code = code;
+  return error;
+};
+
 const request = <T = any>(options: RequestOptions): Promise<ApiResponse<T>> => {
   const {
     url,
@@ -82,12 +91,18 @@ const request = <T = any>(options: RequestOptions): Promise<ApiResponse<T>> => {
           const result = res.data as ApiResponse<T>;
 
           if (statusCode >= 200 && statusCode < 300) {
-            if (Number(result?.code) === 200) {
-              resolve(result);
+            const code = Number(result?.code);
+            if (code === 200) {
+              // 兼容业务字段位于顶层的返回结构，页面统一从 data 读取
+              resolve({
+                ...result,
+                data: result?.data !== undefined ? result.data : result,
+              } as ApiResponse<T>);
             } else {
-              const message = result?.message || "业务异常";
-              if (!silent) showError(message);
-              reject(new Error(message));
+              const message = result?.message || (result as { msg?: string })?.msg || "业务异常";
+              // 业务 401 由请求拦截器统一提示并跳转登录
+              if (!silent && code !== 401) showError(message);
+              reject(createError(message, code));
             }
             return;
           }
@@ -96,7 +111,7 @@ const request = <T = any>(options: RequestOptions): Promise<ApiResponse<T>> => {
           if (!silent && statusCode !== 401 && statusCode !== 403) {
             showError(`请求失败（${statusCode}）`);
           }
-          reject(new Error(`HTTP ${statusCode}`));
+          reject(createError(`HTTP ${statusCode}`, statusCode));
         },
         fail: (err) => {
           // 网络异常才重试
@@ -106,8 +121,9 @@ const request = <T = any>(options: RequestOptions): Promise<ApiResponse<T>> => {
               .then(resolve)
               .catch(reject);
           } else {
-            if (!silent) showError("网络异常，请稍后重试");
-            reject(err);
+            const message = "网络异常，请稍后重试";
+            if (!silent) showError(message);
+            reject(createError(message));
           }
         },
       });

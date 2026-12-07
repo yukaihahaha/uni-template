@@ -1,31 +1,30 @@
 {
-    "Vue3 LYK Template": {
+    "Vue3 Page Template": {
       "scope": "vue",
-      "prefix": "v3",  
+      "prefix": "v3",
       "body": [
-        "<route lang=\"json5\" type=\"page\">",
-        "{",
-        "  layout: 'default',",
-        "  style: {",
-        "    navigationBarTitleText: '$1',",
-        "  },",
-        "}",
-        "</route>\n",
         "<template>",
-        "  <view class=\"\">$2</view>",
+        "  <view class=\"\">$1</view>",
         "</template>\n",
         "<script lang=\"ts\" setup>",
-        "//$3",
+        "definePage({",
+        "  layout: \"default\",",
+        "  name: \"$2\",",
+        "  style: {",
+        "    navigationBarTitleText: \"$3\",",
+        "  },",
+        "});\n",
+        "defineOptions({ name: \"$2\" });",
         "</script>\n",
         "<style lang=\"scss\" scoped>",
-        "//$4",
+        "//",
         "</style>\n",
       ],
-      "description": "创建 Vue3 单文件组件"
+      "description": "创建 Vue3 页面（definePage 宏）"
     },
     "Style Block": {
       "scope": "vue",
-      "prefix": "st",  
+      "prefix": "st",
       "body": [
         "<style lang=\"scss\" scoped>",
         "//",
@@ -35,17 +34,17 @@
     },
     "Script Block": {
       "scope": "vue",
-      "prefix": "sc",  
+      "prefix": "sc",
       "body": [
         "<script lang=\"ts\" setup>",
-        "//$3",
+        "//$1",
         "</script>\n"
       ],
       "description": "添加脚本块"
     },
     "Template Block": {
       "scope": "vue",
-      "prefix": "te", 
+      "prefix": "te",
       "body": [
         "<template>",
         "  <view class=\"\">$1</view>",

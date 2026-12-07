@@ -20,7 +20,9 @@ export const authMixin = {
     const needAuth = needLoginPages.includes(targetPath);
 
     if (needAuth && !token) {
-      uni.reLaunch({ "url": buildLoginUrl(currentRoute) });
+      // 统一成带前导斜杠的路径，保证登录页能正确回跳
+      const redirectUrl = currentRoute.startsWith("/") ? currentRoute : `/${currentRoute}`;
+      uni.reLaunch({ "url": buildLoginUrl(redirectUrl) });
     }
   },
 };

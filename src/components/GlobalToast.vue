@@ -3,12 +3,10 @@ import { nextTick, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useToast } from '@wot-ui/ui'
 import { useGlobalToast } from '@/store'
-import { getCurrentPath } from '@/utils'
 
-const { toastOptions, currentPage } = storeToRefs(useGlobalToast())
+const { toastOptions } = storeToRefs(useGlobalToast())
 const { close: closeGlobalToast } = useGlobalToast()
 const toast = useToast('globalToast')
-const currentPath = getCurrentPath()
 
 // #ifdef MP-ALIPAY
 const hackAlipayVisible = ref(false)
@@ -19,9 +17,7 @@ nextTick(() => {
 
 watch(() => toastOptions.value, (newVal) => {
   if (newVal && newVal.show) {
-    if (currentPage.value === currentPath) {
-      toast.show(newVal)
-    }
+    toast.show(newVal)
   }
   else {
     toast.close()

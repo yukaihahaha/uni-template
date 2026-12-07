@@ -1,0 +1,7 @@
+/**
+ * 样式总入口（main.ts 引入）
+ * 顺序固定：Wot 基础主题 → 品牌主题 → 全局基础
+ */
+@use '@wot-ui/ui/styles/theme/index.scss';
+@use './theme.scss';
+@use './base.scss';

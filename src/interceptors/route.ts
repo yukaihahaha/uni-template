@@ -32,7 +32,8 @@ const navigateInterceptor = {
       }
 
       // 未登录时跳转登录页，并带上回跳地址
-      uni.navigateTo({ "url": buildLoginUrl(url) });
+      const redirectUrl = url.startsWith("/") ? url : `/${url}`;
+      uni.navigateTo({ "url": buildLoginUrl(redirectUrl) });
 
       return false; // 阻止本次跳转
     }

@@ -63,6 +63,7 @@
     "@dcloudio/uni-mp-xhs": "3.0.0-5030420261029002",
     "@dcloudio/uni-quickapp-webview": "3.0.0-5030420261029002",
     "@wot-ui/ui": "^2.4.0",
+    "dayjs": "^1.11.23",
     "echarts": "^6.1.0",
     "pinia": "^4.1.0",
     "pinia-plugin-persistedstate": "^4.7.1",

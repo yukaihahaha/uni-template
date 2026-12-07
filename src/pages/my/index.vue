@@ -1,19 +1,22 @@
 <template>
-  <view class="text-center m-4">
-    <image class="h-40 w-40" src="@images/niwo.jpg" />
-    <view class="my-4">
-      <text class="text-gray-400 font-bold">{{ LYK }}</text>
+  <view class="p-4">
+    <text class="text-base text-ink">我的</text>
+
+    <view class="mt-4">
+      <wd-button type="danger" :loading="loggingOut" @click="handleLogout">退出登录</wd-button>
     </view>
   </view>
 </template>
 
 <script lang="ts" setup>
+import { useUserStore } from "@/store";
+
 definePage({
-  needLogin: true, // 演示：该页面需要登录（AUTH_MODE = "partial" 时生效）
+  needLogin: true,
   layout: "default",
   name: "My",
   style: {
-    navigationBarTitleText: "My",
+    navigationBarTitleText: "我的",
   },
 });
 
@@ -21,9 +24,13 @@ defineOptions({
   name: "My",
 });
 
-const LYK = ref("LTK");
-</script>
+const userStore = useUserStore();
+const loggingOut = ref(false);
 
-<style lang="scss" scoped>
-//
-</style>
+const handleLogout = async () => {
+  if (loggingOut.value) return;
+  loggingOut.value = true;
+  await userStore.logout();
+  loggingOut.value = false;
+};
+</script>

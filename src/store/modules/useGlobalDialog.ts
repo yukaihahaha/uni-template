@@ -1,7 +1,6 @@
 import type { DialogOptions, DialogResult } from '@wot-ui/ui/components/wd-dialog/types'
 import { CommonUtil } from '@wot-ui/ui'
 import { defineStore } from 'pinia'
-import { getCurrentPath } from '@/utils'
 
 export type GlobalDialogOptions = DialogOptions & {
   success?: (res: DialogResult) => void
@@ -10,7 +9,6 @@ export type GlobalDialogOptions = DialogOptions & {
 
 interface GlobalDialogState {
   dialogOptions: GlobalDialogOptions | null
-  currentPage: string
 }
 
 type DialogType = NonNullable<DialogOptions['type']>
@@ -88,11 +86,9 @@ function normalizeOption(option: GlobalDialogOptions | string, type?: DialogType
 export const useGlobalDialog = defineStore('global-dialog', {
   state: (): GlobalDialogState => ({
     dialogOptions: null,
-    currentPage: '',
   }),
   actions: {
     show(option: GlobalDialogOptions | string, type?: DialogType) {
-      this.currentPage = getCurrentPath()
       this.dialogOptions = normalizeOption(option, type)
     },
     alert(option: GlobalDialogOptions | string) {
@@ -106,7 +102,6 @@ export const useGlobalDialog = defineStore('global-dialog', {
     },
     close() {
       this.dialogOptions = null
-      this.currentPage = ''
     },
   },
 })

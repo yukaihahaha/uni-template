@@ -1,0 +1,48 @@
+// ============================================================
+// 品牌主题
+// 主色唯一来源：本文件顶部的 $brand-primary
+// 只负责把主色转换成 Wot UI 的蓝色 10 级色阶
+// ============================================================
+@use 'sass:color';
+@use 'sass:math';
+
+// 品牌主色（6 位十六进制）
+// pages.config.mts 会读取此值作为 tabBar 选中色
+$brand-primary: #0957de;
+
+// 把颜色转换为数字 rgb()，避免小程序端出现百分比 rgb 语法
+@function theme-rgb($color) {
+  $r: math.round(color.channel($color, 'red', $space: rgb));
+  $g: math.round(color.channel($color, 'green', $space: rgb));
+  $b: math.round(color.channel($color, 'blue', $space: rgb));
+  @return rgb($r, $g, $b);
+}
+
+$primary-1: theme-rgb(color.mix(#fff, $brand-primary, 92%));
+$primary-2: theme-rgb(color.mix(#fff, $brand-primary, 82%));
+$primary-3: theme-rgb(color.mix(#fff, $brand-primary, 62%));
+$primary-4: theme-rgb(color.mix(#fff, $brand-primary, 42%));
+$primary-5: theme-rgb(color.mix(#fff, $brand-primary, 18%));
+$primary-6: $brand-primary;
+$primary-7: theme-rgb(color.mix(#000, $brand-primary, 16%));
+$primary-8: theme-rgb(color.mix(#000, $brand-primary, 30%));
+$primary-9: theme-rgb(color.mix(#000, $brand-primary, 45%));
+$primary-10: theme-rgb(color.mix(#000, $brand-primary, 60%));
+
+// Wot UI 的 --wot-primary-* 默认映射 --wot-blue-*，
+// 因此覆盖蓝色色阶即可让组件与 UnoCSS 的 primary 同步生效
+:root,
+page,
+.wd-root-portal {
+  --wot-blue-1: #{$primary-1};
+  --wot-blue-2: #{$primary-2};
+  --wot-blue-3: #{$primary-3};
+  --wot-blue-4: #{$primary-4};
+  --wot-blue-5: #{$primary-5};
+  --wot-blue-6: #{$primary-6};
+  --wot-blue-7: #{$primary-7};
+  --wot-blue-8: #{$primary-8};
+  --wot-blue-9: #{$primary-9};
+  --wot-blue-10: #{$primary-10};
+  --wot-blue-opac: #{color.change($brand-primary, $alpha: 0.08)};
+}

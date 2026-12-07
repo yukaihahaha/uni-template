@@ -1,0 +1,21 @@
+// ============================================================
+// 全局基础样式
+// 只放页面级、根容器级样式，组件外观统一放 form.scss
+// ============================================================
+
+page {
+  // 与 Wot UI 正文基准字号保持一致
+  font-size: var(--wot-typography-body-size-main, 14px);
+  -webkit-text-size-adjust: 100%;
+}
+
+// 全局根容器，配合 App.ku.vue 使用
+.page-wrapper {
+  box-sizing: border-box;
+  min-height: 100vh;
+  /* #ifdef H5 */
+  // H5 由 --window-top / --window-bottom 标记导航栏与 tabBar 占用高度
+  min-height: calc(100vh - var(--window-top, 0px) - var(--window-bottom, 0px));
+  /* #endif */
+  background: var(--wot-filled-bottom, #f8f8f8);
+}

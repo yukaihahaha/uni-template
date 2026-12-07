@@ -1,19 +1,14 @@
 <template>
   <view class="text-center m-4">
-    <image class="h-40 w-40" src="@images/niwo.jpg" />
+    <image class="rpx-160" src="@images/niwo.jpg" />
     <view class="my-4">
-      <text class="text-gray-400 font-bold">{{ LYK }}</text>
+      <text class="text-faint font-bold">Demo1</text>
     </view>
-    <view class="text-center font-bold text-4xl">
+    <view class="text-center font-bold text-3xl">
       {{ countStore.count }}
     </view>
     <view class="flex my-4">
-      <wd-button
-        custom-class="mr-2"
-        icon="plus"
-        size="small"
-        @click="handlePlus"
-      >
+      <wd-button custom-class="mr-2" icon="plus" size="small" @click="handlePlus">
         增加
       </wd-button>
       <wd-button
@@ -48,7 +43,6 @@ defineOptions({
 });
 
 const countStore = useCountStore();
-const LYK = ref("LTK");
 
 const handlePlus = () => {
   countStore.increment();
@@ -57,11 +51,8 @@ const handlePlus = () => {
 const handleMinus = () => {
   countStore.decrement();
 };
+
 const handleReset = () => {
   countStore.reset();
 };
 </script>
-
-<style lang="scss" scoped>
-//
-</style>

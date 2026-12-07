@@ -1,11 +1,9 @@
 import type { ToastOptions } from '@wot-ui/ui/components/wd-toast/types'
 import { CommonUtil } from '@wot-ui/ui'
 import { defineStore } from 'pinia'
-import { getCurrentPath } from '@/utils'
 
 interface GlobalLoadingState {
   loadingOptions: ToastOptions
-  currentPage: string
 }
 
 const defaultOptions: ToastOptions = {
@@ -15,11 +13,9 @@ const defaultOptions: ToastOptions = {
 export const useGlobalLoading = defineStore('global-loading', {
   state: (): GlobalLoadingState => ({
     loadingOptions: { ...defaultOptions },
-    currentPage: '',
   }),
   actions: {
     loading(option: ToastOptions | string) {
-      this.currentPage = getCurrentPath()
       this.loadingOptions = CommonUtil.deepMerge({
         iconName: 'loading',
         duration: 0,
@@ -30,7 +26,6 @@ export const useGlobalLoading = defineStore('global-loading', {
     },
     close() {
       this.loadingOptions = { ...defaultOptions }
-      this.currentPage = ''
     },
   },
 })

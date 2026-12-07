@@ -2,7 +2,9 @@
 import GlobalDialog from '@/components/GlobalDialog.vue'
 import GlobalLoading from '@/components/GlobalLoading.vue'
 import GlobalToast from '@/components/GlobalToast.vue'
+// #ifdef MP-WEIXIN
 import PrivacyPopup from '@/components/PrivacyPopup.vue'
+// #endif
 </script>
 
 <template>

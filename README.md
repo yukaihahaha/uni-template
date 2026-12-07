@@ -13,6 +13,7 @@
 | 框架 | uni-app（Vue 3）+ Vite 6 |
 | UI | Wot UI v2（`@wot-ui/ui`） |
 | 状态管理 | Pinia 4 + `pinia-plugin-persistedstate` |
+| 日期 | dayjs |
 | 样式 | UnoCSS 66 + `@uni-helper/unocss-preset-uni` |
 | 路由/页面 | `@uni-helper/vite-plugin-uni-pages`（`definePage` 宏） |
 | 类型 | TypeScript 6 + vue-tsc 3 |
@@ -62,19 +63,24 @@ src/
 ├── config/
 │   └── auth.ts           # 登录策略配置
 ├── hooks/
+│   ├── useNavBar.ts      # 自定义导航栏状态栏高度
 │   └── useRequest.ts     # 可选的请求 Hook
 ├── interceptors/         # 路由、请求、原型拦截器
 ├── layouts/              # default / tabbar 布局
 ├── mixins/
 │   └── authMixin.ts      # 全局登录守卫
-├── pages/                # 主包页面
-├── pages-sub/            # 分包页面
+├── pages/                # 主包页面（仅保留首页、登录、我的占位）
+├── pages-sub/            # 分包示例（demo1 / demo2，可按需删除）
 ├── static/               # 静态资源
 ├── store/
-│   └── modules/          # 业务 store 与全局弹层 store
-├── style/                # 全局样式、Wot 主题变量
+│   └── modules/          # 全局弹层、用户状态与示例 store
+├── styles/
+│   ├── index.scss        # 样式总入口
+│   ├── theme.scss        # 品牌主题（主色唯一来源 + Wot 色阶）
+│   └── base.scss         # 页面级基础样式
 ├── types/                # 自动生成的类型声明
-├── utils/                # 请求、路由、平台、工具函数
+├── utils/                # 请求、路由、平台与工具函数
+├── uni.scss              # uni 内置变量（保留，不参与品牌主题）
 ├── App.ku.vue            # @uni-ku/root 全局根组件
 ├── App.vue
 ├── main.ts
@@ -112,12 +118,12 @@ definePage({
   layout: "default",
   name: "My",
   style: {
-    navigationBarTitleText: "My",
+    navigationBarTitleText: "我的",
   },
 });
 ```
 
-`src/pages/my/index.vue` 已经作为示例开启。未登录直接打开该页面，或点击 My 标签，都会被送到登录页。
+`src/pages/my/index.vue` 已经作为示例开启。未登录直接打开该页面，或点击“我的”标签，都会被送到登录页。
 
 ### 全站登录
 
@@ -137,27 +143,36 @@ Store 中的默认约定如下：
 
 ```text
 POST /login          { username, password }  -> { code: 200, data: { token } }
-GET  /user/info                              -> { code: 200, data: { name, avatar? } }
 POST /logout
 ```
+
+如果需要用户信息，可在 `src/store/modules/useUserStore.ts` 中按业务自行增加 `GET /user/info`。
 
 如果你的后端字段不同，修改 `src/store/modules/useUserStore.ts` 即可。
 
 > 接口成功码当前统一为 **200**。如果后端使用 0，请同时修改：
-> - `src/utils/request.ts` 的 `Number(result?.code) === 200`
+> - `src/utils/request.ts` 的 `code === 200`
 > - `src/hooks/useRequest.ts` 的 `res.code === 200`
 
 ## 请求层
 
 - 开发环境 H5 自动走 Vite 代理：请求 `/api/xxx`，代理去掉 `/api` 后转发到 `VITE_SERVER_BASEURL`
 - 生产环境 / 小程序 / App 直连 `VITE_SERVER_BASEURL`
-- 因此业务接口路径 **不要带 `/api`**，例如 `/login`、`/user/info`
+- 因此业务接口路径 **不要带 `/api`**，例如 `/login`、`/logout`
 - 自动附带 `Authorization: Bearer <token>`
 - 支持 loading 计数、网络失败重试、统一错误提示
 - 支持 `silent: true` 静默模式，退出登录等场景不弹错误提示
+- 业务成功响应统一从 `data` 读取；后端把字段放在顶层时也会自动映射到 `data`
+- 业务错误提示兼容 `message` 与 `msg` 两种字段
+- HTTP 401 与 `body.code = 401` 都会触发登录过期处理
 - 登录接口自身返回 401 时不会触发“登录过期”跳转，而是由登录页提示账号密码错误
 
 请求配置在 `src/utils/request.ts`，拦截器在 `src/interceptors/request.ts`。
+
+## 常用工具
+
+- `src/utils/nav.ts`：`goBack(fallbackUrl)` 统一返回逻辑，兼容分享、扫码直达等栈底场景
+- `src/utils/auth.ts`：登录跳转跳过、登录页地址构造、记住账号缓存
 
 ## 页面开发
 
@@ -256,19 +271,58 @@ uni-ku:bundle-optimizer [INFO] [optimization] 分包优化开启状态: true
 
 ## 样式
 
-- 使用 UnoCSS，class 直接写在模板里
-- 单位换算由 `presetUni` 处理，小程序端默认转换为 rpx
-- 未开启 attributify，避免与 Wot 组件同名属性冲突
-- 当前只保留一套亮色主题，不启用暗黑模式/主题切换
-- 主题主色统一在 `src/style/index.scss` 顶部的 `$primary-color` 修改
-- 10 级色阶会由主色自动生成，Wot UI 组件、UnoCSS `text-primary` / `bg-primary` 会一起生效
-- 原生 tabBar 不支持 CSS 变量，`pages.config.mts` 会从同一个 `$primary-color` 读取选中色，无需改两处
+样式链路只有一条：
 
-```scss
-$primary-color: #0957de;
+```text
+main.ts
+  → src/styles/index.scss（样式总入口）
+    → theme.scss（主色唯一来源，生成 Wot 品牌色阶）
+    → base.scss（页面级基础样式）
+  → unocss.config.mts（把 Wot 变量映射为语义类名）
 ```
 
-UnoCSS 的 `primary` 映射到了 `--wot-primary-6`，可以直接使用 `text-primary`、`bg-primary`。
+- 全局主色只改 `src/styles/theme.scss` 的 `$brand-primary`
+- `theme.scss` 自动生成 Wot 10 级色阶，`pages.config.mts` 也从同一变量读取 tabBar 选中色
+- `unocss.config.mts` 统一维护预设、转换器、设计令牌、快捷类和 rpx 规则
+- 不使用全局字号缩放，字号直接用 `text-xs` / `text-sm` / `text-base` / `text-lg` / `text-xl` / `text-2xl` / `text-3xl`，或精确指定 `text-rpx-28`
+- 当前只保留一套亮色主题，不启用暗黑模式/主题切换
+
+### 设计令牌
+
+UnoCSS 已把常用语义色映射到 Wot 主题变量，页面里优先使用语义类名，不要直接写死颜色：
+
+```html
+<view class="bg-canvas text-ink border border-line">
+  <text class="text-muted">次要说明</text>
+  <text class="text-faint">辅助说明</text>
+</view>
+```
+
+- `ink` / `muted` / `faint`：主文字 / 次要文字 / 辅助文字
+- `line` / `canvas` / `tint`：分割线 / 页面底色 / 主题浅色底
+- `danger` / `success` / `warning`：状态色，`danger-soft` 为浅色背景
+- `primary` / `primary-light` / `primary-deep` / `primary-soft` / `primary-mist`：品牌色阶
+- 快捷类：`flex-center` / `flex-between` / `flex-around` / `flex-start` / `flex-end`、`absolute-center` / `fixed-center`、`text-overflow-1` / `text-overflow-2`
+
+### 可复用边界
+
+模板只包含框架能力：登录鉴权、请求封装、拦截器、主题与设计令牌、全局反馈组件、隐私弹窗、布局和工具函数。
+
+不包含业务页面、业务接口、业务 store 和业务视觉皮肤。`src/pages` 中的首页、登录、我的只是保证路由、tabBar 和登录守卫可运行的最小占位；`src/pages-sub` 中的 demo1 / demo2 用于演示分包与 Pinia，新项目可直接删除或替换。
+
+### 自定义导航栏
+
+需要在 `definePage` 中显式声明，并按需引入 `useNavBar` 获取状态栏高度：
+
+```ts
+const { navStyle } = useNavBar();
+```
+
+```html
+<view :style="navStyle">页面内容</view>
+```
+
+`useNavBar` 位于 `src/hooks`，已在 `vite.config.mts` 的 AutoImport 中自动导入。全局不再强制 H5 使用自定义导航栏，未声明的页面保持原生导航栏。
 
 ## 环境变量
 
@@ -284,7 +338,7 @@ UnoCSS 的 `primary` 映射到了 `--wot-primary-6`，可以直接使用 `text-p
 ```env
 VITE_APP_TITLE = 'uni-template'
 VITE_APP_PORT = 8888
-VITE_SERVER_BASEURL = 'https://example.com/api-base'
+VITE_SERVER_BASEURL = 'https://example.com/api'
 VITE_APP_PROXY_PREFIX = '/api'
 VITE_DELETE_CONSOLE = true
 VITE_SHOW_SOURCEMAP = false

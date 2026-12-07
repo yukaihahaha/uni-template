@@ -3,12 +3,10 @@ import { nextTick, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useToast } from '@wot-ui/ui'
 import { useGlobalLoading } from '@/store'
-import { getCurrentPath } from '@/utils'
 
-const { loadingOptions, currentPage } = storeToRefs(useGlobalLoading())
+const { loadingOptions } = storeToRefs(useGlobalLoading())
 const { close: closeGlobalLoading } = useGlobalLoading()
 const loading = useToast('globalLoading')
-const currentPath = getCurrentPath()
 
 // #ifdef MP-ALIPAY
 const hackAlipayVisible = ref(false)
@@ -19,9 +17,7 @@ nextTick(() => {
 
 watch(() => loadingOptions.value, (newVal) => {
   if (newVal && newVal.show) {
-    if (currentPage.value === currentPath) {
-      loading.loading(newVal)
-    }
+    loading.loading(newVal)
   }
   else {
     loading.close()

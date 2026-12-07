@@ -1,7 +1,31 @@
 import pagesConfig from '@/pages.json';
 import { AUTH_MODE, AUTH_WHITELIST } from '@/config/auth';
 
-const { pages = [], subPackages = [], tabBar = { list: [] } } = { ...pagesConfig };
+interface PageConfig {
+  path: string;
+  [key: string]: any;
+}
+
+interface SubPackageConfig {
+  root: string;
+  pages: PageConfig[];
+}
+
+interface TabBarConfig {
+  list?: { pagePath: string }[];
+}
+
+// pages.json 由 uni-pages 生成，分包为空时 subPackages 会被推断为 never[]，
+// 这里统一成显式结构，避免新增/删除分包后类型报错
+const {
+  pages = [],
+  subPackages = [],
+  tabBar = { list: [] },
+} = pagesConfig as unknown as {
+  pages?: PageConfig[];
+  subPackages?: SubPackageConfig[];
+  tabBar?: TabBarConfig;
+};
 
 // 获取当前路由信息
 export const getLastPage = () => {
@@ -10,7 +34,7 @@ export const getLastPage = () => {
 };
 
 /**
- * 获取当前页面路径（不带前导斜杠），用于全局弹层判断当前页
+ * 获取当前页面路径（不带前导斜杠）
  */
 export const getCurrentPath = () => {
   const currentPage = getLastPage();

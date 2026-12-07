@@ -1,7 +1,7 @@
 import { createSSRApp } from "vue";
 import App from "./App.vue";
 import "virtual:uno.css";
-import "@/style/index.scss";
+import "@/styles/index.scss";
 import store from "./store";
 import {
   prototypeInterceptor,

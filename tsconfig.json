@@ -12,7 +12,7 @@
     "sourceMap": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@img/*": ["./src/static/*"]
+      "@images/*": ["./src/static/images/*"]
     },
     "lib": ["esnext", "dom"],
     "types": [
