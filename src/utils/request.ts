@@ -1,15 +1,16 @@
 import { isH5 } from "@/utils/platform";
+import { useGlobalLoading, useGlobalToast } from "@/store";
 
-interface RequestOptions<T = any> {
+interface RequestOptions<D = any> {
   url: string;
   method?: UniApp.RequestOptions["method"];
-  data?: T;
+  data?: D;
   header?: Record<string, string>;
   timeout?: number;
   showLoading?: boolean;
   loadingTitle?: string;
-  silent?: boolean; // 是否静默处理错误提示，默认 false
-  retryCount?: number; // 重试次数，默认 0 不重试
+  silent?: boolean;// 是否静默处理错误提示，默认 false
+  retryCount?: number;// 重试次数，默认 0 不重试
   retryDelay?: number; // 重试间隔，默认 1000ms
 }
 
@@ -30,28 +31,11 @@ const joinURL = (base: string, path: string) => {
   return `${base.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
 };
 
-let loadingCount = 0;
-
-const openLoading = (title: string) => {
-  if (loadingCount === 0) {
-    uni.showLoading({ title, mask: true });
-  }
-  loadingCount++;
-};
-
-const closeLoading = () => {
-  loadingCount = Math.max(loadingCount - 1, 0);
-  if (loadingCount === 0) {
-    uni.hideLoading();
-  }
-};
-
-function showError(message: string) {
-  uni.showToast({ title: message, icon: "none", duration: 2000 });
-}
+/** 网络层失败（超时、断网、域名解析失败等），页面可据此区分网络异常与业务失败 */
+export const NETWORK_ERROR_MESSAGE = "网络异常，请稍后重试";
 
 // 业务码与 HTTP 状态码统一挂在 error.code 上，便于调用方区分 401 等场景
-type RequestError = Error & { code?: number };
+type RequestError = Error & { code?: number; isNetworkError?: true };
 
 const createError = (message: string, code?: number): RequestError => {
   const error = new Error(message) as RequestError;
@@ -59,7 +43,27 @@ const createError = (message: string, code?: number): RequestError => {
   return error;
 };
 
-const request = <T = any>(options: RequestOptions): Promise<ApiResponse<T>> => {
+const createNetworkError = (): RequestError => {
+  const error = createError(NETWORK_ERROR_MESSAGE);
+  error.isNetworkError = true;
+  return error;
+};
+
+/** 判断是否网络层失败，避免页面靠 message.includes("fail") 这类脆弱匹配 */
+export const isNetworkError = (error: unknown) =>
+  Boolean((error as { isNetworkError?: boolean } | null)?.isNetworkError);
+
+// loading 的归属放在 useGlobalLoading 里：路由切换需要「关遮罩 + 清令牌」原子完成，
+// 计数留在本模块会出现「新页面请求拿不到 loading」或「旧请求关掉新遮罩」的错位
+const openLoading = (title: string) => useGlobalLoading().show(title);
+
+const closeLoading = (token: number) => useGlobalLoading().hide(token);
+
+function showError(message: string) {
+  useGlobalToast().error(message);
+}
+
+const request = <T = any, D = any>(options: RequestOptions<D>): Promise<ApiResponse<T>> => {
   const {
     url,
     method = "GET",
@@ -73,14 +77,17 @@ const request = <T = any>(options: RequestOptions): Promise<ApiResponse<T>> => {
     retryDelay = 1000,
   } = options;
 
-  if (needLoading) openLoading(loadingTitle);
+  // 令牌按请求持有：路由切换 reset() 后，旧请求的归还会被安全丢弃
+  let loadingToken = 0;
+  if (needLoading) loadingToken = openLoading(loadingTitle);
 
   const attemptRequest = (retryLeft: number): Promise<ApiResponse<T>> => {
     return new Promise((resolve, reject) => {
       uni.request({
         url: joinURL(BASE_URL, url),
         method,
-        data,
+        // 泛型入参无法直接满足 uni.request 的 data 约束，这里按请求体原样透传
+        data: data as UniApp.RequestOptions["data"],
         timeout,
         header: {
           "Content-Type": "application/json",
@@ -113,7 +120,7 @@ const request = <T = any>(options: RequestOptions): Promise<ApiResponse<T>> => {
           }
           reject(createError(`HTTP ${statusCode}`, statusCode));
         },
-        fail: (err) => {
+        fail: () => {
           // 网络异常才重试
           if (retryLeft > 0) {
             delay(retryDelay)
@@ -121,9 +128,8 @@ const request = <T = any>(options: RequestOptions): Promise<ApiResponse<T>> => {
               .then(resolve)
               .catch(reject);
           } else {
-            const message = "网络异常，请稍后重试";
-            if (!silent) showError(message);
-            reject(createError(message));
+            if (!silent) showError(NETWORK_ERROR_MESSAGE);
+            reject(createNetworkError());
           }
         },
       });
@@ -131,7 +137,7 @@ const request = <T = any>(options: RequestOptions): Promise<ApiResponse<T>> => {
   };
 
   const finish = () => {
-    if (needLoading) closeLoading();
+    if (needLoading) closeLoading(loadingToken);
   };
 
   return attemptRequest(retryCount).then(

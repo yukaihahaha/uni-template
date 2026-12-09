@@ -4,7 +4,7 @@
     "navigationBarTitleText": "uni-template",
     "navigationBarBackgroundColor": "#f8f8f8",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#FFFFFF",
+    "backgroundColor": "#F8F8F8",
     "h5": {
       "navigationStyle": "custom"
     }
@@ -66,6 +66,35 @@
           "layout": "default",
           "style": {
             "navigationBarTitleText": "Demo2"
+          }
+        },
+        {
+          "path": "test/index",
+          "type": "page",
+          "layout": "default",
+          "name": "FrameworkTest",
+          "style": {
+            "navigationBarTitleText": "框架自测"
+          }
+        },
+        {
+          "path": "test/stack",
+          "type": "page",
+          "layout": "default",
+          "name": "FrameworkTestStack",
+          "style": {
+            "navigationStyle": "custom",
+            "navigationBarTitleText": "子页"
+          }
+        },
+        {
+          "path": "test/need-login",
+          "type": "page",
+          "needLogin": true,
+          "layout": "default",
+          "name": "FrameworkTestNeedLogin",
+          "style": {
+            "navigationBarTitleText": "needLogin 测试页"
           }
         }
       ]

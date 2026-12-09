@@ -1,9 +1,12 @@
 import type { ToastOptions } from '@wot-ui/ui/components/wd-toast/types'
 import { CommonUtil } from '@wot-ui/ui'
 import { defineStore } from 'pinia'
+import { getCurrentPath } from '@/utils'
 
 interface GlobalToastState {
   toastOptions: ToastOptions
+  /** 触发显示时所在的页面路径，组件实例据此判断是否由自己展示 */
+  currentPage: string
 }
 
 const defaultOptions: ToastOptions = {
@@ -14,9 +17,11 @@ const defaultOptions: ToastOptions = {
 export const useGlobalToast = defineStore('global-toast', {
   state: (): GlobalToastState => ({
     toastOptions: { ...defaultOptions },
+    currentPage: '',
   }),
   actions: {
     show(option: ToastOptions | string) {
+      this.currentPage = getCurrentPath()
       const options = CommonUtil.deepMerge(
         defaultOptions,
         typeof option === 'string' ? { msg: option } : option,
@@ -50,6 +55,7 @@ export const useGlobalToast = defineStore('global-toast', {
     },
     close() {
       this.toastOptions = { ...defaultOptions }
+      this.currentPage = ''
     },
   },
 })

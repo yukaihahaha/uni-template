@@ -11,7 +11,10 @@
 type _LocationUrl =
   "/pages/login/index" |
   "/pages-sub/demo1/index" |
-  "/pages-sub/demo2/index";
+  "/pages-sub/demo2/index" |
+  "/pages-sub/test/index" |
+  "/pages-sub/test/need-login" |
+  "/pages-sub/test/stack";
 
 interface NavigateToOptions {
   url: _LocationUrl;

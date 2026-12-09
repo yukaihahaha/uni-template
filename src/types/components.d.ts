@@ -15,6 +15,7 @@ export {}
 /* oxfmt-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AppFooter: typeof import('./../components/AppFooter.vue')['default']
     GlobalDialog: typeof import('./../components/GlobalDialog.vue')['default']
     GlobalLoading: typeof import('./../components/GlobalLoading.vue')['default']
     GlobalToast: typeof import('./../components/GlobalToast.vue')['default']
@@ -22,12 +23,17 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     WdButton: typeof import('@wot-ui/ui/components/wd-button/wd-button.vue')['WdButton']
+    WdCell: typeof import('@wot-ui/ui/components/wd-cell/wd-cell.vue')['WdCell']
     WdCheckbox: typeof import('@wot-ui/ui/components/wd-checkbox/wd-checkbox.vue')['WdCheckbox']
+    WdCollapse: typeof import('@wot-ui/ui/components/wd-collapse/wd-collapse.vue')['WdCollapse']
+    WdCollapseItem: typeof import('@wot-ui/ui/components/wd-collapse-item/wd-collapse-item.vue')['WdCollapseItem']
     WdConfigProvider: typeof import('@wot-ui/ui/components/wd-config-provider/wd-config-provider.vue')['WdConfigProvider']
     WdDialog: typeof import('@wot-ui/ui/components/wd-dialog/wd-dialog.vue')['WdDialog']
     WdForm: typeof import('@wot-ui/ui/components/wd-form/wd-form.vue')['WdForm']
     WdFormItem: typeof import('@wot-ui/ui/components/wd-form-item/wd-form-item.vue')['WdFormItem']
     WdInput: typeof import('@wot-ui/ui/components/wd-input/wd-input.vue')['WdInput']
+    WdNavbar: typeof import('@wot-ui/ui/components/wd-navbar/wd-navbar.vue')['WdNavbar']
+    WdOverlay: typeof import('@wot-ui/ui/components/wd-overlay/wd-overlay.vue')['WdOverlay']
     WdPopup: typeof import('@wot-ui/ui/components/wd-popup/wd-popup.vue')['WdPopup']
     WdToast: typeof import('@wot-ui/ui/components/wd-toast/wd-toast.vue')['WdToast']
   }
@@ -35,6 +41,7 @@ declare module 'vue' {
 
 // For TSX support
 declare global {
+  const AppFooter: typeof import('./../components/AppFooter.vue')['default']
   const GlobalDialog: typeof import('./../components/GlobalDialog.vue')['default']
   const GlobalLoading: typeof import('./../components/GlobalLoading.vue')['default']
   const GlobalToast: typeof import('./../components/GlobalToast.vue')['default']
@@ -42,12 +49,17 @@ declare global {
   const RouterLink: typeof import('vue-router')['RouterLink']
   const RouterView: typeof import('vue-router')['RouterView']
   const WdButton: typeof import('@wot-ui/ui/components/wd-button/wd-button.vue')['WdButton']
+  const WdCell: typeof import('@wot-ui/ui/components/wd-cell/wd-cell.vue')['WdCell']
   const WdCheckbox: typeof import('@wot-ui/ui/components/wd-checkbox/wd-checkbox.vue')['WdCheckbox']
+  const WdCollapse: typeof import('@wot-ui/ui/components/wd-collapse/wd-collapse.vue')['WdCollapse']
+  const WdCollapseItem: typeof import('@wot-ui/ui/components/wd-collapse-item/wd-collapse-item.vue')['WdCollapseItem']
   const WdConfigProvider: typeof import('@wot-ui/ui/components/wd-config-provider/wd-config-provider.vue')['WdConfigProvider']
   const WdDialog: typeof import('@wot-ui/ui/components/wd-dialog/wd-dialog.vue')['WdDialog']
   const WdForm: typeof import('@wot-ui/ui/components/wd-form/wd-form.vue')['WdForm']
   const WdFormItem: typeof import('@wot-ui/ui/components/wd-form-item/wd-form-item.vue')['WdFormItem']
   const WdInput: typeof import('@wot-ui/ui/components/wd-input/wd-input.vue')['WdInput']
+  const WdNavbar: typeof import('@wot-ui/ui/components/wd-navbar/wd-navbar.vue')['WdNavbar']
+  const WdOverlay: typeof import('@wot-ui/ui/components/wd-overlay/wd-overlay.vue')['WdOverlay']
   const WdPopup: typeof import('@wot-ui/ui/components/wd-popup/wd-popup.vue')['WdPopup']
   const WdToast: typeof import('@wot-ui/ui/components/wd-toast/wd-toast.vue')['WdToast']
 }

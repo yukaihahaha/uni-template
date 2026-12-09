@@ -21,7 +21,7 @@
 | 全局根组件 | `@uni-ku/root`（`src/App.ku.vue`） |
 | 分包优化 | `@uni-ku/bundle-optimizer`（微信小程序） |
 | 图表 | ECharts 6 + `uni-echarts`（已安装，暂未接入页面） |
-| 其他 | z-paging、qs、vue-i18n（依赖保留，暂未启用） |
+| 其他 | qs（请求 query 序列化）、z-paging、vue-i18n（后两者依赖保留，暂未启用） |
 
 ## 环境要求
 
@@ -59,7 +59,7 @@ H5 端口取 `env/.env` 里的 `VITE_APP_PORT`，启动后访问对应地址即�
 ```text
 src/
 ├── apis/                 # 接口分层占位目录（可按业务补充）
-├── components/           # 全局组件：GlobalToast / GlobalLoading / GlobalDialog / PrivacyPopup
+├── components/           # 全局组件：GlobalToast / GlobalLoading / GlobalDialog / PrivacyPopup / AppFooter
 ├── config/
 │   └── auth.ts           # 登录策略配置
 ├── hooks/
@@ -70,7 +70,7 @@ src/
 ├── mixins/
 │   └── authMixin.ts      # 全局登录守卫
 ├── pages/                # 主包页面（仅保留首页、登录、我的占位）
-├── pages-sub/            # 分包示例（demo1 / demo2，可按需删除）
+├── pages-sub/            # 分包示例（demo1 / demo2 / test 自测页，可按需删除）
 ├── static/               # 静态资源
 ├── store/
 │   └── modules/          # 全局弹层、用户状态与示例 store
@@ -79,7 +79,7 @@ src/
 │   ├── theme.scss        # 品牌主题（主色唯一来源 + Wot 色阶）
 │   └── base.scss         # 页面级基础样式
 ├── types/                # 自动生成的类型声明
-├── utils/                # 请求、路由、平台与工具函数
+├── utils/                # 请求、路由、平台、版本更新与工具函数
 ├── uni.scss              # uni 内置变量（保留，不参与品牌主题）
 ├── App.ku.vue            # @uni-ku/root 全局根组件
 ├── App.vue
@@ -88,7 +88,7 @@ src/
 └── pages.json            # 由 uni-pages 生成
 ```
 
-`src/types/*.d.ts`、`src/pages.json`、`src/manifest.json`、`src/uni-layouts.d.ts` 都是构建时自动生成的文件，一般不要手动修改。
+`src/types/*.d.ts`、`src/pages.json`、`src/manifest.json`、`src/uni-layouts.d.ts` 都是构建时自动生成的文件，一般不要手动修改。其中 `pages.json` 由 `pages.config.mts` 和页面里的 `definePage` 生成，`manifest.json` 由 `manifest.config.ts` 生成。
 
 ## 登录鉴权
 
@@ -160,7 +160,8 @@ POST /logout
 - 生产环境 / 小程序 / App 直连 `VITE_SERVER_BASEURL`
 - 因此业务接口路径 **不要带 `/api`**，例如 `/login`、`/logout`
 - 自动附带 `Authorization: Bearer <token>`
-- 支持 loading 计数、网络失败重试、统一错误提示
+- 全局 loading 走 `useGlobalLoading`（wd-toast），与 Toast / Dialog 同一套主题；默认只有透明覆盖层（拦截点击、不压暗页面），传 `mask: true` 可叠加可见的深色遮罩；路由切换时自动兜底关闭，不会把遮罩带到下一页
+- 支持网络失败重试、统一错误提示
 - 支持 `silent: true` 静默模式，退出登录等场景不弹错误提示
 - 业务成功响应统一从 `data` 读取；后端把字段放在顶层时也会自动映射到 `data`
 - 业务错误提示兼容 `message` 与 `msg` 两种字段
@@ -169,10 +170,88 @@ POST /logout
 
 请求配置在 `src/utils/request.ts`，拦截器在 `src/interceptors/request.ts`。
 
+### 请求泛型
+
+`request<T, D>` 的两个泛型分别是响应体类型和请求体类型，请求体不再退化成 `any`：
+
+```ts
+const res = await request<{ token: string }, LoginParams>({
+  url: "/login",
+  method: "POST",
+  data: { username, password },
+});
+```
+
+### 错误对象
+
+失败时 reject 的 `Error` 上挂了两个字段，页面按需判断，不要靠 `message.includes(...)` 猜：
+
+| 字段 | 含义 |
+| --- | --- |
+| `code` | 业务码或 HTTP 状态码；网络异常时为 `undefined` |
+| `isNetworkError` | 是否网络层失败（超时、断网、域名解析失败） |
+
+```ts
+import { isNetworkError } from "@/utils/request";
+
+try {
+  await doSomething();
+} catch (error) {
+  if (error?.code === 401) {
+    // 由请求拦截器统一提示并跳转，页面不重复弹
+  } else if (isNetworkError(error)) {
+    toast.error("网络异常，请稍后重试");
+  }
+}
+```
+
 ## 常用工具
 
 - `src/utils/nav.ts`：`goBack(fallbackUrl)` 统一返回逻辑，兼容分享、扫码直达等栈底场景
 - `src/utils/auth.ts`：登录跳转跳过、登录页地址构造、记住账号缓存
+- `src/utils/update.ts`：小程序版本更新（自动 + 手动检查），见下文
+
+## 框架自测页
+
+`src/pages-sub/test` 是框架能力的自测页，首页有入口，方便验证：
+
+- `test/index.vue`：Toast / Dialog / Loading / 请求层 / 版本更新 / 路由拦截 / 记住账号，A–G 分组折叠展示，底部为操作日志
+- `test/stack.vue`：压栈验证，使用 `wd-navbar` 自定义导航栏，触发反馈后返回上一页确认不残留
+- `test/need-login.vue`：`needLogin: true` 的非 tabBar 页面，验证登录守卫与回跳
+
+不需要时删除 `src/pages-sub/test` 目录，并移除首页与测试页中的入口即可。
+
+## 小程序版本更新
+
+`src/utils/update.ts` 基于 `uni.getUpdateManager` 封装，只在微信小程序生效；其它平台自动检查静默跳过，手动 `checkAppUpdate` 会提示「当前环境不支持版本更新」。
+
+- **自动**：`App.vue` 的 `onLaunch` 已调用 `setupAppUpdate()`，冷启动时微信会自动检查并下载新版本，下载完成后弹窗强制更新（只有「立即更新」，点击后重启应用新版本）
+- **手动**：页面调用 `checkAppUpdate()` 主动检查。发现新版本同样强制更新；无新版本提示「当前已是最新版本」；不支持主动检查的旧基础库会提示重新进入小程序
+
+```ts
+import { checkAppUpdate, checkingUpdate, getAppVersion } from "@/utils/update";
+
+// 检查中（含新版本下载中）为 true，可用于按钮 loading 或文案
+const versionText = computed(() =>
+  checkingUpdate.value ? "检查中..." : getAppVersion() ? `v${getAppVersion()}` : "开发版",
+);
+
+const handleCheckUpdate = () => {
+  if (checkingUpdate.value) return;
+  checkAppUpdate();
+};
+```
+
+`src/pages/my/index.vue` 已作为示例接入。
+
+实现要点：
+
+- `applyUpdate()` 只有在新版本下载完成（`onUpdateReady`）后才生效，因此用模块级状态记住「已下载完成」，手动检查时可直接复用
+- 强制更新弹窗刻意用原生 `uni.showModal`：冷启动下载完成时可能还没有任何页面，全局 dialog 实例挂在 `App.ku.vue` 上，此时 store 变化没人监听，弹窗会直接丢掉
+- 手动检查有 10s 超时兜底，发现新版本后换成 120s 下载兜底，不会一直停在「检查中」
+- 检查状态用独立的 `checkingUpdate` ref，不占用全局 loading，避免与请求层的令牌互相干扰
+
+> 强制更新要真正生效，需要在小程序后台把新版本发布为线上版本；开发版 / 体验版取不到线上版本号，`getAppVersion()` 返回空字符串。
 
 ## 页面开发
 
@@ -225,10 +304,6 @@ import { useGlobalDialog, useGlobalLoading, useGlobalToast } from "@/store";
 const toast = useGlobalToast();
 toast.success("保存成功");
 
-const loading = useGlobalLoading();
-loading.loading("提交中...");
-loading.close();
-
 const dialog = useGlobalDialog();
 dialog.confirm({
   title: "提示",
@@ -242,7 +317,56 @@ dialog.confirm({
 });
 ```
 
+全局 loading 用令牌管理：并发调用共用一个遮罩，凭令牌归还，避免「旧请求关掉新遮罩」。
+
+```ts
+const loading = useGlobalLoading();
+
+const token = loading.show("提交中...");
+try {
+  await doSomething();
+} finally {
+  loading.hide(token);
+}
+
+// 需要可见的深色遮罩时传 mask: true
+const masked = loading.show({ msg: "提交中...", mask: true });
+
+// 强制清空并关闭（路由切换已自动兜底）
+loading.reset();
+```
+
+- 并发调用只有第一个令牌真正显示，后续令牌只登记，并把文案更新为最新一次调用
+- 全部令牌归还后才关闭遮罩，先结束的请求不会提前关掉仍在进行的 loading
+- `mask: true` 会在 loading 下方叠加一层 `rgba(0, 0, 0, 0.45)` 的遮罩；默认的 `cover` 是透明的，只拦截点击
+
+请求层已经自动管理 loading（`showLoading` 默认开启），页面通常不需要手动调用。
+
 如果只是页面内临时使用，也可以继续用 `useToast()` / `useDialog()`，但需要在当前页面放置对应的 `<wd-toast />` / `<wd-dialog />`。项目内推荐统一使用全局版本。
+
+### 只在触发页面展示
+
+`@uni-ku/root` 会让页面栈里**每一页**都挂一份 `App.ku.vue`，也就是每页都有 `GlobalToast` / `GlobalLoading` / `GlobalDialog` 实例。因此三个 store 都记录了触发时所在的页面路径 `currentPage`，三个组件在 setup 时捕获自己的 `currentPath`，只有两者相等才真正 show：
+
+```ts
+// store
+show(option) {
+  this.currentPage = getCurrentPath()
+  // ...
+}
+
+// 组件
+const currentPath = getCurrentPath()
+watch(() => toastOptions.value, (newVal) => {
+  if (newVal?.show) {
+    if (currentPage.value === currentPath) toast.show(newVal)
+  }
+})
+```
+
+没有这层守卫的话，页面栈里所有实例都会 show：隐藏页的弹层虽然看不见，但会残留 `show` 状态，**切回该页时会弹出早已过期的 toast / 弹窗**。
+
+> 弹窗交互结束后**不要**回写 store（`close()`）。非触发页实例从未 show 过，不存在过期弹窗；回写反而会吃掉 `success` / `fail` 回调里紧接着打开的下一个弹窗——`dialog.confirm({ success: () => dialog.alert('完成') })` 这种链式写法会失效。
 
 ## 全局根组件与微信隐私弹窗
 
@@ -287,6 +411,13 @@ main.ts
 - 不使用全局字号缩放，字号直接用 `text-xs` / `text-sm` / `text-base` / `text-lg` / `text-xl` / `text-2xl` / `text-3xl`，或精确指定 `text-rpx-28`
 - 当前只保留一套亮色主题，不启用暗黑模式/主题切换
 
+### 页面排版约定
+
+- 页面根节点统一使用 `p-4`（32rpx 内边距）
+- 页面底色为 `#F8F8F8`（`pages.config.mts` 的 `globalStyle.backgroundColor`），内容使用白色圆角卡片：`rounded-2xl bg-white`
+- 卡片之间用 `mb-3` / `mt-3` 等间距，不再叠加边框
+- 页面底部统一放置 `<AppFooter />`，短页面也不会显得突兀
+
 ### 设计令牌
 
 UnoCSS 已把常用语义色映射到 Wot 主题变量，页面里优先使用语义类名，不要直接写死颜色：
@@ -308,11 +439,26 @@ UnoCSS 已把常用语义色映射到 Wot 主题变量，页面里优先使用�
 
 模板只包含框架能力：登录鉴权、请求封装、拦截器、主题与设计令牌、全局反馈组件、隐私弹窗、布局和工具函数。
 
-不包含业务页面、业务接口、业务 store 和业务视觉皮肤。`src/pages` 中的首页、登录、我的只是保证路由、tabBar 和登录守卫可运行的最小占位；`src/pages-sub` 中的 demo1 / demo2 用于演示分包与 Pinia，新项目可直接删除或替换。
+不包含业务页面、业务接口、业务 store 和业务视觉皮肤。`src/pages` 中的首页、登录、我的只是保证路由、tabBar 和登录守卫可运行的最小占位；`src/pages-sub` 中的 demo1 / demo2 用于演示分包与 Pinia，`test` 为框架自测页，新项目均可直接删除或替换。
 
 ### 自定义导航栏
 
-需要在 `definePage` 中显式声明，并按需引入 `useNavBar` 获取状态栏高度：
+小程序端默认使用原生导航栏。需要自定义标题栏时，在 `definePage` 中声明 `navigationStyle: "custom"`，并放置 `wd-navbar`（自带状态栏安全区适配）：
+
+```ts
+definePage({
+  style: {
+    navigationStyle: "custom",
+    navigationBarTitleText: "子页",
+  },
+});
+```
+
+```html
+<wd-navbar title="子页" left-arrow fixed placeholder safe-area-inset-top @click-left="goBack" />
+```
+
+参考 `src/pages-sub/test/stack.vue`。也可以使用 `useNavBar`（`src/hooks`，已在 `vite.config.mts` 中自动导入）只获取状态栏高度：
 
 ```ts
 const { navStyle } = useNavBar();
@@ -322,7 +468,7 @@ const { navStyle } = useNavBar();
 <view :style="navStyle">页面内容</view>
 ```
 
-`useNavBar` 位于 `src/hooks`，已在 `vite.config.mts` 的 AutoImport 中自动导入。全局不再强制 H5 使用自定义导航栏，未声明的页面保持原生导航栏。
+H5 端在 `pages.config.mts` 中默认开启了 `navigationStyle: "custom"`，页面需要自行放置导航栏；不需要时删除该配置即可恢复 H5 原生标题栏。
 
 ## 环境变量
 
@@ -374,7 +520,7 @@ App：使用 HBuilderX 导入项目后打包。正式发布前请检查 `manifes
 - `@uni-ku/root@1.5.0` 的 peer 声明仍为 Vite ^5，项目使用 Vite 6；当前 type-check、H5 和微信小程序构建均正常，等官方更新 peer 范围
 - `echarts` 与 `uni-echarts` 已安装，但暂未在 `vite.config.mts` 注册 `UniEcharts()` 插件和 resolver，后续做图表时再接入
 - `vue-i18n` 依赖已保留但暂未初始化，后续需要国际化时再接入
-- `src/apis` 目前是空目录占位，接口可以直接放这里，也可以继续使用 Store 内的请求
+- `src/apis` 目前只有空文件占位，接口可以直接放这里，也可以继续使用 Store 内的请求
 
 ## 常见问题
 

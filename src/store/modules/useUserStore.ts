@@ -49,6 +49,8 @@ export const useUserStore = defineStore(
           method: 'POST',
           showLoading: false,
           silent: true,
+          // 退出接口不需要等满默认 10s：弱网下会让按钮 loading 卡很久，超时后仍会清理本地登录态
+          timeout: 3000,
         });
       } catch {
         // 忽略退出接口错误，本地状态仍需清理

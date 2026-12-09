@@ -1,5 +1,5 @@
 import qs from 'qs';
-import { useUserStore } from '@/store';
+import { useGlobalToast, useUserStore } from '@/store';
 import { LOGIN_PAGE } from '@/config/auth';
 import { platform } from '@/utils/platform';
 import { buildLoginUrl, isAuthRedirectSkipped } from '@/utils/auth';
@@ -59,15 +59,8 @@ const httpInterceptor = {
       const currentFullPath = rawPath && !rawPath.startsWith('/') ? `/${rawPath}` : rawPath;
       isRedirectingToLogin = true;
 
-      // 先关闭 loading，避免提示被 hideLoading 一并关掉
-      uni.hideLoading();
-      setTimeout(() => {
-        uni.showToast({
-          title: '登录已过期，请重新登录',
-          icon: 'none',
-          duration: 1500,
-        });
-      }, 0);
+      // 走全局 toast，与请求层的 loading 互不干扰，不需要先 hideLoading 再延后弹提示
+      useGlobalToast().warning('登录已过期，请重新登录');
 
       setTimeout(() => {
         const userStore = useUserStore();
@@ -92,15 +85,7 @@ const httpInterceptor = {
 
     // 403：仅提示无权限，不跳转登录
     if (statusCode === 403) {
-      // 先关闭 loading，避免提示被 hideLoading 一并关掉
-      uni.hideLoading();
-      setTimeout(() => {
-        uni.showToast({
-          title: '无权限访问',
-          icon: 'none',
-          duration: 2000,
-        });
-      }, 0);
+      useGlobalToast().warning('无权限访问');
     }
   },
 };

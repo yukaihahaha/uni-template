@@ -14,18 +14,32 @@ export const isAuthRedirectSkipped = () => skipAuthRedirect;
 
 /** 读取本地记住的账号 */
 export const readRememberedUsername = () => {
-  const value = uni.getStorageSync(REMEMBERED_USERNAME_KEY);
-  return typeof value === "string" ? value : "";
+  try {
+    const value = uni.getStorageSync(REMEMBERED_USERNAME_KEY);
+    return typeof value === "string" ? value : "";
+  } catch (error) {
+    console.warn("[Auth] 读取账号缓存失败", error);
+    return "";
+  }
 };
 
 /** 保存记住的账号 */
 export const saveRememberedUsername = (username: string) => {
-  uni.setStorageSync(REMEMBERED_USERNAME_KEY, username);
+  try {
+    uni.setStorageSync(REMEMBERED_USERNAME_KEY, username);
+  } catch (error) {
+    // 缓存失败不影响登录流程
+    console.warn("[Auth] 保存账号缓存失败", error);
+  }
 };
 
 /** 清除记住的账号 */
 export const clearRememberedUsername = () => {
-  uni.removeStorageSync(REMEMBERED_USERNAME_KEY);
+  try {
+    uni.removeStorageSync(REMEMBERED_USERNAME_KEY);
+  } catch (error) {
+    console.warn("[Auth] 清除账号缓存失败", error);
+  }
 };
 
 /**

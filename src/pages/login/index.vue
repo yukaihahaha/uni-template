@@ -1,34 +1,43 @@
 <template>
   <view class="p-4">
-    <wd-form ref="formRef" :model="form" :schema="schema" layout="vertical" error-type="message">
-      <wd-form-item title="账号" prop="username">
-        <wd-input
-          v-model="form.username"
-          placeholder="请输入账号"
-          clearable
-          :maxlength="30"
-        />
-      </wd-form-item>
+    <view class="mb-5 mt-2">
+      <text class="text-xl font-bold text-ink">欢迎回来</text>
+      <text class="mt-1 block text-xs text-faint">请输入账号和密码登录</text>
+    </view>
 
-      <wd-form-item title="密码" prop="password">
-        <wd-input
-          v-model="form.password"
-          placeholder="请输入密码"
-          show-password
-          clearable
-          :maxlength="64"
-          @confirm="handleLogin"
-        />
-      </wd-form-item>
-    </wd-form>
+    <view class="rounded-2xl bg-white p-4">
+      <wd-form ref="formRef" :model="form" :schema="schema" layout="vertical" error-type="message">
+        <wd-form-item title="账号" prop="username">
+          <wd-input
+            v-model="form.username"
+            placeholder="请输入账号"
+            clearable
+            :maxlength="30"
+          />
+        </wd-form-item>
 
-    <view class="mt-2">
-      <wd-checkbox v-model="rememberMe">记住账号</wd-checkbox>
+        <wd-form-item title="密码" prop="password">
+          <wd-input
+            v-model="form.password"
+            placeholder="请输入密码"
+            show-password
+            clearable
+            :maxlength="64"
+            @confirm="handleLogin"
+          />
+        </wd-form-item>
+      </wd-form>
+
+      <view class="mt-2">
+        <wd-checkbox v-model="rememberMe">记住账号</wd-checkbox>
+      </view>
     </view>
 
     <view class="mt-6">
       <wd-button block :loading="loading" @click="handleLogin">登录</wd-button>
     </view>
+
+    <AppFooter />
   </view>
 </template>
 

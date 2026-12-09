@@ -1,29 +1,21 @@
 <template>
-  <view class="text-center m-4">
-    <image class="rpx-160" src="@images/niwo.jpg" />
-    <view class="my-4">
-      <text class="text-faint font-bold">Demo1</text>
+  <view class="p-4">
+    <view class="flex flex-col items-center rounded-2xl bg-white p-6">
+      <image class="rpx-160 rounded-2xl" src="@images/niwo.jpg" />
+      <text class="mt-3 text-sm text-faint">Demo1 · Pinia 计数</text>
+      <text class="mt-2 text-3xl font-bold text-ink">{{ countStore.count }}</text>
+      <view class="mt-4 flex gap-2">
+        <wd-button icon="plus" size="small" @click="handlePlus">增加</wd-button>
+        <wd-button icon="refresh" size="small" type="info" @click="handleReset">
+          重置
+        </wd-button>
+        <wd-button icon="minus" size="small" type="warning" @click="handleMinus">
+          减少
+        </wd-button>
+      </view>
     </view>
-    <view class="text-center font-bold text-3xl">
-      {{ countStore.count }}
-    </view>
-    <view class="flex my-4">
-      <wd-button custom-class="mr-2" icon="plus" size="small" @click="handlePlus">
-        增加
-      </wd-button>
-      <wd-button
-        custom-class="mr-2"
-        icon="refresh"
-        size="small"
-        type="info"
-        @click="handleReset"
-      >
-        重置
-      </wd-button>
-      <wd-button icon="minus" size="small" type="warning" @click="handleMinus">
-        减少
-      </wd-button>
-    </view>
+
+    <AppFooter />
   </view>
 </template>
 

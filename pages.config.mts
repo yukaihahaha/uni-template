@@ -13,7 +13,7 @@ export default defineUniPages({
     navigationBarTitleText: name,
     navigationBarBackgroundColor: "#f8f8f8",
     navigationBarTextStyle: "black",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8F8F8",
     h5: {
       navigationStyle: "custom",
     },
