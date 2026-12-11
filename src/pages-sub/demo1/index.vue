@@ -13,6 +13,10 @@
           减少
         </wd-button>
       </view>
+
+      <text class="mt-5 text-center text-xs leading-relaxed text-faint">
+        分享示例：微信小程序中点击右上角菜单，可转发给好友或分享到朋友圈
+      </text>
     </view>
 
     <AppFooter />
@@ -35,6 +39,22 @@ defineOptions({
 });
 
 const countStore = useCountStore();
+
+// 分享示例：标题取当前计数，落地页为 Demo1 本身
+onShareAppMessage(() => ({
+  title: `Demo1 计数：${countStore.count}`,
+  path: "/pages-sub/demo1/index",
+}));
+
+onShareTimeline(() => ({
+  title: `Demo1 计数：${countStore.count}`,
+}));
+
+onLoad(() => {
+  // #ifdef MP-WEIXIN
+  uni.showShareMenu({ withShareTicket: true, menus: ["shareAppMessage", "shareTimeline"] });
+  // #endif
+});
 
 const handlePlus = () => {
   countStore.increment();

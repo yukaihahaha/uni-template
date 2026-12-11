@@ -86,6 +86,7 @@ declare global {
   const useModel: typeof import('vue').useModel
   const useNavBar: typeof import('../hooks/useNavBar').useNavBar
   const useRequest: typeof import('../hooks/useRequest').default
+  const useShare: typeof import('../hooks/useShare').useShare
   const useSlots: typeof import('vue').useSlots
   const useTemplateRef: typeof import('vue').useTemplateRef
   const watch: typeof import('vue').watch
@@ -183,6 +184,7 @@ declare module 'vue' {
     readonly useModel: UnwrapRef<typeof import('vue')['useModel']>
     readonly useNavBar: UnwrapRef<typeof import('../hooks/useNavBar')['useNavBar']>
     readonly useRequest: UnwrapRef<typeof import('../hooks/useRequest')['default']>
+    readonly useShare: UnwrapRef<typeof import('../hooks/useShare')['useShare']>
     readonly useSlots: UnwrapRef<typeof import('vue')['useSlots']>
     readonly useTemplateRef: UnwrapRef<typeof import('vue')['useTemplateRef']>
     readonly watch: UnwrapRef<typeof import('vue')['watch']>
